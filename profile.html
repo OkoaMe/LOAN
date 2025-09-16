@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuickFinance — Profile</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--primary:#1E3A8A;--bg:#F9FAFB;--card:#fff;--radius:10px;--shadow:0 6px 18px rgba(15,23,43,0.06)}
+  body{font-family:Inter,Arial;margin:0;background:var(--bg);color:#0f1724}
+  .topbar{background:var(--primary);color:#fff;padding:12px 18px}
+  .wrap{max-width:640px;margin:28px auto;padding:18px}
+  .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:var(--shadow)}
+  label{display:block;margin-top:10px;font-weight:600}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+  button{margin-top:12px;padding:10px 14px;border-radius:8px;border:none;background:var(--primary);color:#fff}
+</style>
+</head>
+<body>
+  <header class="topbar">QuickFinance</header>
+  <div class="wrap">
+    <div class="card">
+      <h2>Profile</h2>
+      <form id="pf">
+        <label>Full name</label><input id="name">
+        <label>Email</label><input id="email" type="email" disabled>
+        <label>Phone</label><input id="phone">
+        <div style="margin-top:12px">
+          <button type="submit">Save</button>
+          <a href="index.html" style="margin-left:8px">Back</a>
+        </div>
+      </form>
+      <div id="msg" style="margin-top:10px;color:#444"></div>
+    </div>
+  </div>
+
+<script>
+function getUsers(){ return JSON.parse(localStorage.getItem('qf_users')||'{}'); }
+function setUsers(u){ localStorage.setItem('qf_users', JSON.stringify(u)); }
+function getSession(){ return JSON.parse(localStorage.getItem('qf_session')||'null'); }
+function requireLogin(){ const s=getSession(); if(!s) window.location='login.html'; return s; }
+
+(function init(){
+  const s = requireLogin();
+  const users = getUsers(); const u = users[s.email];
+  if(!u) return;
+  document.getElementById('name').value = u.name; document.getElementById('email').value = u.email; document.getElementById('phone').value = u.phone;
+  document.getElementById('pf').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    u.name = document.getElementById('name').value.trim();
+    u.phone = document.getElementById('phone').value.trim();
+    users[s.email]=u; setUsers(users);
+    document.getElementById('msg').textContent = 'Profile saved.';
+  });
+})();
+</script>
+</body>
+</html>

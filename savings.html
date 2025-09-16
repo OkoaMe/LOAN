@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuickFinance - Savings</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f4f6f9;
+    }
+    header {
+      background: #003366;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+    }
+    nav {
+      background: #004080;
+      padding: 10px;
+      text-align: center;
+    }
+    nav a {
+      color: #fff;
+      margin: 0 15px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    main {
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      padding: 20px;
+      margin: 20px auto;
+      border-radius: 8px;
+      max-width: 600px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    h2 {
+      color: #003366;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      margin-top: 15px;
+      background: #003366;
+      color: #fff;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0059b3;
+    }
+    .highlight {
+      background: #e6f7ff;
+      border-left: 4px solid #003366;
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+    .procedure {
+      margin-top: 15px;
+      padding: 10px;
+      background: #f9f9f9;
+      border: 1px dashed #888;
+      border-radius: 6px;
+    }
+    .procedure h3 {
+      margin-top: 0;
+      color: #004080;
+    }
+    .procedure ol {
+      margin-left: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QuickFinance</h1>
+  </header>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="loan.html">Apply</a>
+    <a href="profile.html">Profile</a>
+    <a href="settings.html">Settings</a>
+    <a href="savings.html">Savings</a>
+    <a href="login.html">Login</a>
+  </nav>
+  <main>
+    <div class="card">
+      <h2>Savings</h2>
+      <div class="highlight">
+        <p><strong>Tip:</strong> Saving regularly not only earns you <b>5% interest per month</b> but also <b>increases your loan limit</b>. Start today!</p>
+      </div>
+
+      <label for="saveAmount">Enter amount to save (KES):</label>
+      <input type="number" id="saveAmount" min="50" placeholder="Minimum 50 KES">
+      <button onclick="saveMoney()">Save</button>
+
+      <h3>Your Savings</h3>
+      <p id="totalSavings">Total Savings: KES 0</p>
+      <p id="interestEarned">Interest Earned: KES 0</p>
+      <button onclick="withdraw()">Withdraw</button>
+
+      <div class="procedure">
+        <h3>How to Deposit Savings</h3>
+        <p><b>Pay to:</b> 0795830288 – <i>Caroline Nyongesa</i></p>
+
+        <h4>Via M-Pesa:</h4>
+        <ol>
+          <li>Go to your M-Pesa Menu.</li>
+          <li>Select <b>Lipa na M-Pesa</b>.</li>
+          <li>Select <b>Send Money</b>.</li>
+          <li>Enter phone number: <b>0795830288</b>.</li>
+          <li>Enter the amount you want to save.</li>
+          <li>Confirm the recipient name is <b>Caroline Nyongesa</b>.</li>
+          <li>Enter your M-Pesa PIN and send.</li>
+        </ol>
+
+        <h4>Via Airtel Money:</h4>
+        <ol>
+          <li>Go to your Airtel Money Menu.</li>
+          <li>Select <b>Send Money</b>.</li>
+          <li>Enter phone number: <b>0795830288</b>.</li>
+          <li>Enter the amount you want to save.</li>
+          <li>Confirm the recipient name is <b>Caroline Nyongesa</b>.</li>
+          <li>Enter your Airtel Money PIN and send.</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Load savings from localStorage
+    let savings = JSON.parse(localStorage.getItem("savings")) || { total: 0, interest: 0 };
+
+    function updateDisplay() {
+      document.getElementById("totalSavings").textContent = "Total Savings: KES " + savings.total;
+      document.getElementById("interestEarned").textContent = "Interest Earned: KES " + savings.interest;
+    }
+
+    function saveMoney() {
+      const amount = parseFloat(document.getElementById("saveAmount").value);
+      if (isNaN(amount) || amount < 50) {
+        alert("Please enter at least KES 50 to save.");
+        return;
+      }
+      savings.total += amount;
+      savings.interest = (savings.total * 0.05).toFixed(2); // 5% monthly interest
+      localStorage.setItem("savings", JSON.stringify(savings));
+
+      // Increase loan limit with savings
+      let loanLimit = parseFloat(localStorage.getItem("loanLimit")) || 0;
+      loanLimit += amount * 0.5; // every KES 1 saved increases loan limit by KES 0.5
+      localStorage.setItem("loanLimit", loanLimit);
+
+      updateDisplay();
+      alert("Savings added successfully! Remember, savings grow your loan limit.");
+      document.getElementById("saveAmount").value = "";
+    }
+
+    function withdraw() {
+      if (savings.total <= 0) {
+        alert("You have no savings to withdraw.");
+        return;
+      }
+      alert("Withdrawal requested. Funds will be sent to your registered phone number.");
+      savings.total = 0;
+      savings.interest = 0;
+      localStorage.setItem("savings", JSON.stringify(savings));
+      updateDisplay();
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>

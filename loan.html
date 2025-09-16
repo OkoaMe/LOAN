@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuickFinance — Loan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--primary:#1E3A8A;--accent:#059669;--bg:#F9FAFB;--card:#fff;--muted:#6B7280;--radius:10px;--shadow:0 6px 18px rgba(15,23,43,0.06)}
+  *{box-sizing:border-box} body{font-family:Inter,Roboto,Arial;margin:0;background:var(--bg);color:#0f1724}
+  .topbar{background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+  .container{max-width:720px;margin:28px auto;padding:0 18px}
+  .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px}
+  label{display:block;margin-top:10px;font-weight:600}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+  .row{display:flex;gap:12px}
+  .row .col{flex:1}
+  .btn{display:inline-block;padding:10px 14px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;border:none;cursor:pointer;margin-right:8px}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  @media(max-width:640px){.row{flex-direction:column}}
+</style>
+</head>
+<body>
+  <header class="topbar"><div class="brand">QuickFinance</div><nav><a href="index.html" style="color:#fff">Home</a></nav></header>
+  <main class="container">
+    <section class="card">
+      <h2>Loan Calculator</h2>
+      <p class="muted">Fill your monthly details to calculate your eligible loan limit. Monthly rate calculator (for payments) uses <strong>7.5% monthly</strong>.</p>
+
+      <div>
+        <label>Monthly income (KES)</label>
+        <input id="income" type="number" min="0" placeholder="e.g. 50000">
+        <label>Monthly expenses (KES)</label>
+        <input id="expenses" type="number" min="0" placeholder="e.g. 20000">
+        <label>Existing monthly debt payments (KES)</label>
+        <input id="existing" type="number" min="0" value="0">
+        <label>Credit score (300-850)</label>
+        <input id="credit" type="number" min="300" max="850" value="650">
+        <label>Requested term (months)</label>
+        <select id="term"><option>12</option><option>24</option><option>36</option></select>
+
+        <div style="margin-top:12px">
+          <button id="calcBtn" class="btn">Calculate limit</button>
+          <button id="saveBtn" class="btn" style="background:#1E3A8A">Save & update home</button>
+        </div>
+      </div>
+
+      <div id="calcResult" class="card" style="margin-top:12px;display:none"></div>
+    </section>
+
+    <section class="card">
+      <h3>Apply</h3>
+      <div class="muted small">Your current available loan limit is shown on Home. You may enter how much to apply (KES). Value must be ≥ 50 and ≤ your eligible limit.</div>
+      <label>Amount to apply (KES)</label>
+      <input id="applyAmount" type="number" min="50">
+
+      <div style="margin-top:12px">
+        <button id="applyBtn" class="btn">Apply</button>
+        <a class="btn" href="index.html" style="background:#6b7280">Cancel</a>
+      </div>
+      <div id="applyMsg" class="muted small" style="margin-top:8px"></div>
+    </section>
+  </main>
+
+<script>
+function getUsers(){ return JSON.parse(localStorage.getItem('qf_users')||'{}'); }
+function setUsers(u){ localStorage.setItem('qf_users', JSON.stringify(u)); }
+function getSession(){ return JSON.parse(localStorage.getItem('qf_session')||'null'); }
+function requireLogin(){ const s=getSession(); if(!s) window.location='login.html'; return s; }
+
+function calcLimitFromInputs(income,expenses,existing,credit,term){
+  const disposable = Math.max(0, income - expenses - existing);
+  const empMult = 1.0; // simplified (we don't track employment here)
+  const creditFactor = Math.max(0.6, Math.min(1.25, ((credit-300)/550)*(1.25-0.6)+0.6));
+  const repaymentShare = 0.4 * empMult * creditFactor;
+  const maxMonthly = disposable * repaymentShare;
+  const naive = Math.max(1000, Math.floor(maxMonthly * term));
+  return { disposable, creditFactor, repaymentShare, maxMonthly, naive };
+}
+
+function monthlyPayment(P, i, n){
+  // i is monthly rate decimal (e.g., 0.075)
+  if(i===0) return P/n;
+  const payment = P * i / (1 - Math.pow(1+i, -n));
+  return payment;
+}
+
+(async function init(){
+  const session = requireLogin();
+  const users = getUsers();
+  const u = users[session.email];
+  if(!u){ window.location='login.html'; return; }
+
+  // calc button
+  document.getElementById('calcBtn').addEventListener('click', ()=>{
+    const income=Number(document.getElementById('income').value||0);
+    const expenses=Number(document.getElementById('expenses').value||0);
+    const existing=Number(document.getElementById('existing').value||0);
+    const credit=Number(document.getElementById('credit').value||650);
+    const term=Number(document.getElementById('term').value||12);
+    if(income<=0){ alert('Enter a valid monthly income'); return; }
+    const res = calcLimitFromInputs(income,expenses,existing,credit,term);
+    const el = document.getElementById('calcResult');
+    el.style.display='block';
+    el.innerHTML = `
+      <strong>Disposable income:</strong> KES ${res.disposable.toLocaleString()}<br>
+      <strong>Estimated monthly repayment capacity:</strong> KES ${Math.floor(res.maxMonthly).toLocaleString()}<br>
+      <strong>Calculated eligible max loan (naive):</strong> KES ${res.naive.toLocaleString()}<br>
+      <hr>
+      <div class="muted small">Use the payment calculator below to estimate monthly payments for a chosen amount.</div>
+      <label style="display:block;margin-top:8px">Payment simulation amount (KES)</label>
+      <input id="simAmount" type="number" style="padding:8px;border-radius:6px;border:1px solid #e5e7eb" placeholder="${res.naive}">
+      <div style="margin-top:10px">
+        <button id="simBtn" class="btn">Simulate payments</button>
+      </div>
+      <div id="simResult" style="margin-top:10px"></div>
+    `;
+    // attach sim handler
+    document.getElementById('simBtn').addEventListener('click', ()=>{
+      const amt = Number(document.getElementById('simAmount').value || res.naive);
+      const monthlyRate = 0.075; // 7.5% monthly
+      const pay = monthlyPayment(amt, monthlyRate, term);
+      const total = pay * term;
+      document.getElementById('simResult').innerHTML = `<strong>Monthly payment:</strong> KES ${pay.toFixed(2)}<br><strong>Total repaid over ${term} months:</strong> KES ${total.toFixed(2)} (at 7.5%/month)`;
+    });
+
+    // store a temporary lastCalc on user (not persisted until Save)
+    u._lastCalc = {...res, inputs:{income,expenses,existing,credit,term}};
+    users[session.email]=u; setUsers(users);
+  });
+
+  // Save & update home (update loanLimit stored on user)
+  document.getElementById('saveBtn').addEventListener('click', ()=>{
+    if(!u._lastCalc){ alert('Run calculation first'); return; }
+    u.loanLimit = u._lastCalc.naive;
+    u.lastCredit = u._lastCalc.inputs.credit;
+    users[session.email]=u; setUsers(users);
+    alert('Loan limit updated on Home dashboard.');
+    window.location='index.html';
+  });
+
+  // Apply amount validation and flow
+  document.getElementById('applyBtn').addEventListener('click', ()=>{
+    const amt = Number(document.getElementById('applyAmount').value || 0);
+    const limit = u.loanLimit || 0;
+    if(!(amt>=50 && amt<=limit)){ document.getElementById('applyMsg').textContent = `Enter an amount between 50 and your limit (KES ${limit}).`; return; }
+    // check activation
+    if(!u.activated){ // remember desired amount then redirect to payment
+      sessionStorage.setItem('qf_pendingApply', JSON.stringify({amount:amt}));
+      window.location='payment.html';
+      return;
+    }
+    // else create application (pending)
+    const app = { id: Date.now(), email:u.email, amount:amt, term:u._lastCalc?u._lastCalc.inputs.term:12, status:'Pending', submittedAt:new Date().toISOString() };
+    u.apps = u.apps || []; u.apps.push(app);
+    users[session.email]=u; setUsers(users);
+    alert('Application submitted. Check Home for status.');
+    window.location='index.html';
+  });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuickFinance — Sign up</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--primary:#1E3A8A;--accent:#059669;--bg:#F9FAFB;--card:#fff;--muted:#6B7280;--radius:10px;--shadow:0 6px 18px rgba(15,23,43,0.06)}
+  *{box-sizing:border-box} body{font-family:Inter,Roboto,Arial;margin:0;background:var(--bg);color:#0f1724}
+  .wrap{max-width:420px;margin:60px auto;padding:18px}
+  .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  h1{color:var(--primary);margin-bottom:6px}
+  label{display:block;margin-top:12px;font-weight:600}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+  button{margin-top:16px;width:100%;padding:12px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  p.muted{color:var(--muted);text-align:center;margin-top:12px}
+  a.link{color:var(--primary);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Create account</h1>
+      <p class="muted">QuickFinance — secure personal loan services</p>
+
+      <form id="signupForm">
+        <label for="name">Full name</label>
+        <input id="name" required>
+
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+
+        <label for="phone">Phone (for withdrawals)</label>
+        <input id="phone" type="tel" placeholder="+2547..." required>
+
+        <label for="password">Password (min 8 chars)</label>
+        <input id="password" type="password" minlength="8" required>
+
+        <button type="submit">Sign up</button>
+      </form>
+
+      <p class="muted">Already registered? <a class="link" href="login.html">Login</a></p>
+    </div>
+  </div>
+
+<script>
+/* client-side user model:
+ qf_users -> object map email => user
+ user object:
+ { name, email, phone, hash, createdAt,
+   activated:bool,
+   loanLimit: number,
+   savings: number,
+   savingsUpdatedAt: ISO,
+   apps: [ ... ],
+   lastCredit: number
+ }
+ session stored in qf_session = { email, loggedAt }
+*/
+async function sha256hex(msg){
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function getUsers(){ return JSON.parse(localStorage.getItem('qf_users')||'{}'); }
+function setUsers(u){ localStorage.setItem('qf_users', JSON.stringify(u)); }
+
+document.getElementById('signupForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const phone = document.getElementById('phone').value.trim();
+  const pass = document.getElementById('password').value;
+  if(!name||!email||!phone||pass.length<8){ alert('Please complete the form correctly.'); return; }
+  const users = getUsers();
+  if(users[email]){ alert('User already exists. Please log in.'); window.location='login.html'; return; }
+  const hash = await sha256hex(pass);
+  users[email] = {
+    name, email, phone, hash, createdAt:new Date().toISOString(),
+    activated:false, loanLimit:0, savings:0, savingsUpdatedAt:new Date().toISOString(),
+    apps: [], lastCredit:null
+  };
+  setUsers(users);
+  alert('Account created. Please login.');
+  window.location='login.html';
+});
+</script>
+</body>
+</html>

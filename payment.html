@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuickFinance — Activation Payment</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--primary:#1E3A8A;--accent:#059669;--bg:#F9FAFB;--card:#fff;--radius:10px;--shadow:0 6px 18px rgba(15,23,43,0.06)}
+  body{font-family:Inter,Arial;margin:0;background:var(--bg);color:#0f1724}
+  .wrap{max-width:520px;margin:40px auto;padding:18px}
+  .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  button{padding:10px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+  .alt{background:#1E3A8A}
+  .procedure{margin-top:20px;padding:12px;border:1px dashed #888;border-radius:8px;background:#fdfdfd}
+  .procedure h3{margin-top:0;color:#1E3A8A}
+  .procedure ol{margin-left:20px}
+  #confirmBtn{display:none;margin-top:15px;background:#1E3A8A}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Account activation fee</h2>
+      <p class="muted">
+        To submit loan applications you must activate your account by paying a non-refundable activation fee of 
+        <strong>KES 200</strong>.
+      </p>
+      <p class="muted">
+        You may pay from your QuickFinance savings (if sufficient), or send directly via <b>M-Pesa</b> or <b>Airtel Money</b> to the number below.
+      </p>
+
+      <div style="margin-top:12px">
+        <button id="paySavings">Pay from savings</button>
+        <button id="payMpesa" class="alt" style="margin-left:8px">Pay with M-Pesa</button>
+        <button id="payAirtel" class="alt" style="margin-left:8px">Pay with Airtel Money</button>
+      </div>
+
+      <div id="msg" style="margin-top:12px;color:#444"></div>
+
+      <button id="confirmBtn">Confirm Payment</button>
+
+      <div class="procedure">
+        <h3>Manual Payment Instructions</h3>
+        <p><b>Pay to:</b> <code>0795830288</code> — <i>Caroline Nyongesa</i></p>
+
+        <h4>Via M-Pesa:</h4>
+        <ol>
+          <li>Go to your M-Pesa Menu.</li>
+          <li>Select <b>Lipa na M-Pesa</b> → <b>Send Money</b>.</li>
+          <li>Enter number: <b>0795830288</b>.</li>
+          <li>Enter amount: <b>200</b>.</li>
+          <li>Confirm recipient: <b>Caroline Nyongesa</b>.</li>
+          <li>Enter your PIN and send.</li>
+        </ol>
+
+        <h4>Via Airtel Money:</h4>
+        <ol>
+          <li>Go to your Airtel Money Menu.</li>
+          <li>Select <b>Send Money</b>.</li>
+          <li>Enter number: <b>0795830288</b>.</li>
+          <li>Enter amount: <b>200</b>.</li>
+          <li>Confirm recipient: <b>Caroline Nyongesa</b>.</li>
+          <li>Enter your PIN and send.</li>
+        </ol>
+        <p><b>Status:</b> After sending money, click <b>Confirm Payment</b> below to activate your account instantly.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+function getUsers(){ return JSON.parse(localStorage.getItem('qf_users')||'{}'); }
+function setUsers(u){ localStorage.setItem('qf_users', JSON.stringify(u)); }
+function getSession(){ return JSON.parse(localStorage.getItem('qf_session')||'null'); }
+function redirectLogin(){ window.location='login.html'; }
+
+(async function(){
+  const s = getSession(); if(!s) redirectLogin();
+  const users = getUsers(); const u = users[s.email]; if(!u) redirectLogin();
+
+  function showConfirm(msg){
+    document.getElementById('msg').textContent = msg;
+    document.getElementById('confirmBtn').style.display = 'inline-block';
+  }
+
+  document.getElementById('paySavings').addEventListener('click', ()=>{
+    if((u.savings||0) < 200){ 
+      document.getElementById('msg').textContent = 'Insufficient savings to pay KES 200.'; 
+      return; 
+    }
+    u.savings = Number((u.savings - 200).toFixed(2));
+    setUsers(users);
+    showConfirm('KES 200 deducted from savings. Please confirm payment to activate your account.');
+  });
+
+  document.getElementById('payMpesa').addEventListener('click', ()=>{
+    showConfirm('Please complete the M-Pesa payment manually, then click Confirm Payment.');
+  });
+
+  document.getElementById('payAirtel').addEventListener('click', ()=>{
+    showConfirm('Please complete the Airtel Money payment manually, then click Confirm Payment.');
+  });
+
+  document.getElementById('confirmBtn').addEventListener('click', ()=>{
+    u.status = "active";
+    users[u.email] = u; setUsers(users);
+    document.getElementById('msg').textContent = 'Payment confirmed! Redirecting...';
+    setTimeout(()=>{ window.location='index.html'; }, 1000);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuickFinance — Login</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--primary:#1E3A8A;--accent:#059669;--bg:#F9FAFB;--card:#fff;--muted:#6B7280;--radius:10px;--shadow:0 6px 18px rgba(15,23,43,0.06)}
+  *{box-sizing:border-box} body{font-family:Inter,Roboto,Arial;margin:0;background:var(--bg);color:#0f1724}
+  .wrap{max-width:420px;margin:80px auto;padding:18px}
+  .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  h1{color:var(--primary);margin-bottom:6px}
+  label{display:block;margin-top:12px;font-weight:600}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+  button{margin-top:16px;width:100%;padding:12px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  p.muted{color:var(--muted);text-align:center;margin-top:12px}
+  a.link{color:var(--primary);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Login</h1>
+      <p class="muted">Welcome back — enter your credentials</p>
+
+      <form id="loginForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+
+        <label for="password">Password</label>
+        <input id="password" type="password" required>
+
+        <button type="submit">Login</button>
+      </form>
+
+      <p class="muted">No account? <a class="link" href="signup.html">Create one</a></p>
+    </div>
+  </div>
+
+<script>
+async function sha256hex(msg){
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function getUsers(){ return JSON.parse(localStorage.getItem('qf_users')||'{}'); }
+function setSession(email){ localStorage.setItem('qf_session', JSON.stringify({email,loggedAt:new Date().toISOString()})); }
+document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const pass = document.getElementById('password').value;
+  const users = getUsers();
+  const u = users[email];
+  if(!u){ alert('User not found.'); return; }
+  const hash = await sha256hex(pass);
+  if(hash !== u.hash){ alert('Invalid credentials'); return; }
+  // ensure loanLimit exists and savings fields exist
+  if(typeof u.loanLimit !== 'number') u.loanLimit = 0;
+  if(typeof u.savings !== 'number') u.savings = 0;
+  if(!u.savingsUpdatedAt) u.savingsUpdatedAt = new Date().toISOString();
+  users[email]=u; localStorage.setItem('qf_users', JSON.stringify(users));
+  setSession(email);
+  // redirect to home
+  window.location='index.html';
+});
+</script>
+</body>
+</html>
